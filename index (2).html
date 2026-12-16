@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoneyWise: pocket money and savings tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Mukta:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e7f0ee;--card:#fbfdfc;--ink:#14324a;--mute:#5a7182;--line:#c5d8d5;--teal:#0f766e;--gold:#f2a81d;--red:#b42318;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1c27;--card:#152835;--ink:#e8f1f0;--mute:#9db3bf;--line:#2c4655;--teal:#3fbfae;--red:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+h1,h2,.big{font-family:"Baloo 2",system-ui,sans-serif;margin:0;line-height:1.2}
+h2{font-size:1.25rem;margin-bottom:8px}
+header,.wide{grid-column:1/-1}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.totals{display:flex;flex-wrap:wrap;gap:12px 32px}
+.big{display:block;font-size:1.8rem;font-weight:800}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+label{font-size:.85rem;color:var(--mute);display:grid;gap:2px}
+.full{grid-column:1/-1}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%;min-width:0;min-height:42px}
+button{cursor:pointer;width:auto;font-weight:600}
+button.main{background:var(--gold);border-color:var(--gold);color:#14324a}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.err{color:var(--red);margin:0}
+progress{width:100%;height:18px;accent-color:var(--teal)}
+.chart{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+#donut{width:150px;aspect-ratio:1;border-radius:50%;mask:radial-gradient(transparent 52%,#000 53%)}
+ul{list-style:none;margin:0;padding:0}
+#alerts li{border-left:4px solid var(--gold);padding:4px 10px;margin:8px 0}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+.row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.row div{flex:1;min-width:170px;overflow-wrap:anywhere}
+.in{color:var(--teal)}
+small{color:var(--mute)}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr);padding:10px}}
+body{background-image:linear-gradient(140deg,#0f766e22,#3b82c422);overflow-x:hidden}
+.blob{position:fixed;z-index:-1;width:60vmax;height:60vmax;border-radius:50%;pointer-events:none;opacity:.45;background:radial-gradient(#f2a81d,transparent 65%);top:-20vmax;left:-15vmax;translate:var(--x,0) var(--y,0);transition:translate .6s ease-out}
+.blob+.blob{background:radial-gradient(#2bb3a3,transparent 65%);top:auto;left:auto;bottom:-20vmax;right:-15vmax;translate:calc(var(--x,0px)*-1) calc(var(--y,0px)*-1)}
+body{background-color:var(--bg);isolation:isolate}
+section{background:color-mix(in srgb,var(--card) 55%,transparent);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);border-color:#ffffff55;box-shadow:inset 0 1px #ffffff66,0 10px 30px #0b253a22}
+.js-reveal{opacity:0;transform:translateY(24px) scale(.98);transition:opacity .5s,transform .5s}
+.js-reveal.seen{opacity:1;transform:none}
+#list .row[data-swipe]{touch-action:pan-y;user-select:none;border-radius:8px;transition:transform .25s,background .2s}
+.row.drag{transition:none!important}
+.row.right{background:#0f766e33}.row.left{background:#b4231833}
+.glow{position:fixed;z-index:9;width:46px;height:46px;margin:-23px;border-radius:50%;pointer-events:none;background:radial-gradient(#f2a81daa,transparent 70%);animation:fade .6s forwards}
+@keyframes fade{to{opacity:0;transform:scale(2)}}
+@media(prefers-reduced-motion:reduce){.blob{translate:none!important}.glow{display:none}.js-reveal{opacity:1;transform:none}*{transition:none!important}}
+.bar{position:fixed;top:0;left:0;z-index:10;height:4px;width:100%;background:linear-gradient(90deg,var(--teal),var(--gold));transform-origin:left;transform:scaleX(0)}
+.js-reveal{transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.js-reveal:not(.seen){transform:translateY(50px) scale(.94)}
+@media(min-width:701px){section.js-reveal:not(.seen):nth-of-type(even){transform:translateX(-60px)}section.js-reveal:not(.seen):nth-of-type(odd){transform:translateX(60px)}section.wide.js-reveal:not(.seen){transform:translateY(60px)}}
+#list .row.wait{opacity:0;translate:40px 0}
+#list .row,#list .row[data-swipe]{transition:transform .25s,background .2s,opacity .5s,translate .5s}
+@media(prefers-reduced-motion:reduce){.bar{display:none}}
+html,body{overflow-x:clip}#list{overflow-x:clip}
+</style>
+</head>
+<body>
+<div class="bar" aria-hidden="true"></div>
+<i class="blob"></i><i class="blob"></i>
+<main>
+<header><h1>MoneyWise</h1><small>See where your pocket money goes. Data stays in this browser.</small></header>
+<section class="wide totals" id="totals"></section>
+
+<section><h2 id="formTitle">Add an entry</h2>
+<form id="entry" novalidate>
+<label>Date<input type="date" id="date"></label>
+<label>Money<select id="type"><option value="out">Money out (spent)</option><option value="in">Money in (received)</option></select></label>
+<label>Category<select id="cat"></select></label>
+<label>Amount (₹)<input type="number" id="amt" step="0.01" min="0.01" inputmode="decimal"></label>
+<label class="full">Note (optional)<input id="note" maxlength="80"></label>
+<p class="err full" id="err" role="alert"></p>
+<div class="full"><button class="main" id="save">Add entry</button> <button type="button" id="cancel" hidden>Cancel edit</button></div>
+</form></section>
+
+<section><h2>Savings goal</h2>
+<form id="goalForm" novalidate>
+<label>Target (₹)<input type="number" id="target" step="1" min="1"></label>
+<label>Target date<input type="date" id="by"></label>
+<label class="full">Monthly spending budget (₹, optional)<input type="number" id="budget" min="1"></label>
+<p class="err full" id="gerr" role="alert"></p>
+<div class="full"><button class="main">Save goal</button></div>
+</form><div id="progress"></div></section>
+
+<section><h2>Smart alerts</h2><ul id="alerts" aria-live="polite"></ul></section>
+<section><h2>Spending by category</h2><div class="chart"><div id="donut" role="img" aria-label="Spending by category"></div><ul id="legend"></ul></div></section>
+
+<section class="wide"><h2>History</h2><small>Swipe an entry right to edit, left to delete.</small>
+<form id="filters">
+<label>Search<input id="q" placeholder="Note or category"></label>
+<label>Category<select id="fcat"></select></label>
+<label>From<input type="date" id="from"></label>
+<label>To<input type="date" id="to"></label>
+<div class="full"><button type="reset">Clear filters</button></div>
+</form>
+<ul id="list"></ul></section>
+</main>
+<script>
+const KEY='moneywise-v1', CATS={out:['Food and snacks','Travel','Books','Entertainment','Other'],in:['Pocket money','Gift','Other income']};
+const COLORS=['#f2a81d','#0f766e','#3b82c4','#c2517a','#8a6fd1'];
+const $=id=>document.getElementById(id);
+let data={entries:[],goal:null}, editing=null, confirming=null, canSave=true;
+try{const s=localStorage.getItem(KEY); if(s){const p=JSON.parse(s); if(!Array.isArray(p.entries))throw 0; data=p}}
+catch(e){canSave=false; alert('Saved data could not be read. Changes will not be saved, so the old data is not overwritten.')}
+function persist(){if(!canSave)return; try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Could not save. Browser storage may be full or blocked.')}}
+
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=()=>iso(new Date());
+const gap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const rs=n=>(n<0?'-':'')+'₹'+Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const sum=a=>a.reduce((t,e)=>t+Math.round(e.amt*100),0)/100;
+const opts=a=>a.map(c=>`<option>${c}</option>`).join('');
+const money=v=>/^\d+(\.\d{1,2})?$/.test(v)&&+v>0&&+v<=1e7;
+
+function setCats(){$('cat').innerHTML=opts(CATS[$('type').value])}
+function resetForm(){editing=null; $('entry').reset(); setCats(); $('date').value=today(); $('err').textContent=''; $('formTitle').textContent='Add an entry'; $('save').textContent='Add entry'; $('cancel').hidden=true}
+
+$('type').onchange=setCats;
+$('cancel').onclick=resetForm;
+$('entry').onsubmit=ev=>{
+  ev.preventDefault();
+  const d=$('date').value, a=$('amt').value;
+  const bad=!d?'Choose a valid date.':d<'2000-01-01'?'Date must be in 2000 or later.':d>today()?'Date cannot be in the future.':!money(a)?'Enter an amount above 0, up to ₹1,00,00,000, with at most 2 decimals.':'';
+  $('err').textContent=bad; if(bad)return;
+  const e={id:editing||Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:d,type:$('type').value,cat:$('cat').value,amt:+a,note:$('note').value.trim()};
+  data.entries=data.entries.filter(x=>x.id!==e.id).concat(e);
+  persist(); resetForm(); render();
+};
+$('goalForm').onsubmit=ev=>{
+  ev.preventDefault();
+  const t=$('target').value, by=$('by').value, b=$('budget').value;
+  const bad=!money(t)?'Enter a target above 0.':!by||by<today()?'Choose today or a later date.':b&&!money(b)?'Budget must be above 0, or left blank.':'';
+  $('gerr').textContent=bad; if(bad)return;
+  data.goal={target:+t,by,budget:b?+b:null}; persist(); render();
+};
+$('filters').oninput=renderList;
+$('filters').onreset=()=>setTimeout(renderList);
+$('filters').onsubmit=e=>e.preventDefault();
+$('list').onclick=ev=>{
+  const {act,id}=ev.target.dataset; if(!act)return;
+  const e=data.entries.find(x=>x.id===id);
+  if(act==='sample')return loadSample();
+  if(act==='edit'){
+    editing=id; $('type').value=e.type; setCats();
+    for(const k of ['date','cat','amt','note'])$(k).value=e[k];
+    $('formTitle').textContent='Edit entry'; $('save').textContent='Save changes'; $('cancel').hidden=false; $('entry').scrollIntoView();
+  }
+  if(act==='ask'){confirming=id; renderList()}
+  if(act==='keep'){confirming=null; renderList()}
+  if(act==='del'){data.entries=data.entries.filter(x=>x.id!==id); confirming=null; if(editing===id)resetForm(); persist(); render()}
+};
+function loadSample(){
+  const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
+  data.entries=[[12,'in','Pocket money',1500,'Monthly pocket money'],[9,'out','Food and snacks',180,'Samosa and chai'],[7,'out','Travel',120,'Auto fare'],[4,'out','Books',250,'Notebooks'],[2,'out','Food and snacks',220,'Canteen'],[1,'out','Entertainment',150,'Movie with friends']]
+    .map(([n,type,cat,amt,note],i)=>({id:'s'+i,date:ago(n),type,cat,amt,note}));
+  const by=new Date();by.setDate(by.getDate()+40);
+  data.goal=data.goal||{target:2000,by:iso(by),budget:1200};
+  persist(); fillGoal(); render();
+}
+function renderList(){
+  const q=$('q').value.trim().toLowerCase(), c=$('fcat').value, f=$('from').value, t=$('to').value;
+  const rows=data.entries.map((e,i)=>[e,i]).filter(([e])=>(!c||e.cat===c)&&(!f||e.date>=f)&&(!t||e.date<=t)&&(e.note+' '+e.cat).toLowerCase().includes(q))
+    .sort((a,b)=>b[0].date.localeCompare(a[0].date)||b[1]-a[1]).map(x=>x[0]);
+  const btn=(a,id,l)=>`<button data-act="${a}" data-id="${esc(id)}">${l}</button>`;
+  $('list').innerHTML=rows.map(e=>`<li class="row"><div><b>${esc(e.cat)}</b> <small>${esc(e.date)}</small><br>${esc(e.note)}</div>
+    <b class="${e.type}">${e.type==='in'?'+':'−'}${rs(e.amt)}</b>
+    <span>${confirming===e.id?btn('del',e.id,'Confirm delete')+' '+btn('keep',e.id,'Keep'):btn('edit',e.id,'Edit')+' '+btn('ask',e.id,'Delete')}</span></li>`).join('')
+    ||`<li class="row">${data.entries.length?'No entries match these filters.':'No entries yet. Add your first one above, or '+btn('sample','','load sample data')}</li>`;
+}
+function render(){
+  const g=data.goal, now=today(), all=data.entries;
+  const out=all.filter(e=>e.type==='out'), got=sum(all.filter(e=>e.type==='in')), spent=sum(out), bal=Math.round((got-spent)*100)/100;
+  $('totals').innerHTML=[['Balance',bal],['Money received',got],['Money spent',spent]].map(([l,v])=>`<div>${l}<span class="big">${rs(v)}</span></div>`).join('');
+
+  const cats=CATS.out.map((c,i)=>({c,i,v:sum(out.filter(e=>e.cat===c))})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  let at=0;
+  $('donut').style.background=spent?`conic-gradient(${cats.map(x=>`${COLORS[x.i]} ${at}% ${at+=x.v/spent*100}%`).join()})`:'var(--line)';
+  $('legend').innerHTML=cats.map(x=>`<li><i class="dot" style="background:${COLORS[x.i]}"></i>${x.c}: ${rs(x.v)} (${Math.round(x.v/spent*100)}%)</li>`).join('')||'<li>Add an expense to see the chart.</li>';
+
+  const alerts=[];
+  if(g){
+    const saved=Math.max(0,bal), need=Math.max(0,Math.round((g.target-saved)*100)/100), days=gap(now,g.by), pct=Math.min(100,Math.floor(saved/g.target*100));
+    $('progress').innerHTML=`<p><b>${pct}%</b>: ${rs(saved)} of ${rs(g.target)} by ${esc(g.by)}</p><progress max="100" value="${pct}" aria-label="Goal progress"></progress><small>${[25,50,75,100].filter(m=>pct>=m).map(m=>'🏅 '+m+'%').join(' ')}</small>`;
+    alerts.push(!need?'Goal reached. You have enough saved.':days<0?`Your goal date has passed with ${rs(need)} still needed. Pick a new date.`:days===0?`Your goal is due today. You still need ${rs(need)}.`:`Save ${rs(Math.ceil(need/days))} a day to reach your goal in ${days} day${days>1?'s':''}.`);
+  }else{$('progress').innerHTML='<p>Set a target and date to track progress.</p>'; alerts.push('Set a savings goal to see how much to save each day.')}
+
+  if(cats.length){
+    const top=cats[0];
+    alerts.push(`${top.c==='Food and snacks'?'Snacks are':top.c+' is'} ${Math.round(top.v/spent*100)}% of your spending.`);
+    const week=sum(out.filter(e=>{const n=gap(e.date,now);return n>=0&&n<7}));
+    alerts.push(`You spent ${rs(week)} this week (last 7 days).`);
+    const last=out.map(e=>e.date).sort().pop(), quiet=gap(last,now);
+    if(quiet>0)alerts.push(`No-spend streak: ${quiet} day${quiet>1?'s':''} since your last recorded expense.`);
+  }
+  if(all.length){const idle=gap(all.map(e=>e.date).sort().pop(),now); if(idle>=5)alerts.push(`Nothing recorded for ${idle} days. Add any missed entries.`)}
+  if(g&&g.budget){const m=sum(out.filter(e=>e.date.slice(0,7)===now.slice(0,7))); alerts.push(m>g.budget?`You are ${rs(m-g.budget)} over this month’s budget.`:`${rs(g.budget-m)} left in this month’s budget.`)}
+  $('alerts').innerHTML=alerts.map(a=>`<li>${a}</li>`).join('');
+  renderList();
+}
+function fillGoal(){const g=data.goal; if(g){$('target').value=g.target;$('by').value=g.by;$('budget').value=g.budget||''}}
+$('fcat').innerHTML='<option value="">All categories</option>'+opts([...CATS.out,...CATS.in]);
+resetForm(); fillGoal(); render();
+
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last=0;
+function react(x,y){
+  if(calm||Date.now()-last<40)return; last=Date.now();
+  document.body.style.setProperty('--x',(x-innerWidth/2)*.3+'px');
+  document.body.style.setProperty('--y',(y-innerHeight/2)*.3+'px');
+  const g=document.createElement('i'); g.className='glow'; g.style.left=x+'px'; g.style.top=y+'px';
+  document.body.append(g); setTimeout(()=>g.remove(),600);
+}
+addEventListener('touchmove',e=>react(e.touches[0].clientX,e.touches[0].clientY),{passive:true});
+addEventListener('mousemove',e=>{if(e.buttons)react(e.clientX,e.clientY)});
+
+let drag=null;
+function endDrag(act){
+  if(!drag)return; const {row,dx}=drag; drag=null;
+  row.classList.remove('drag','left','right'); row.style.transform='';
+  if(act&&Math.abs(dx)>80)row.querySelector(`[data-act=${dx>0?'edit':'ask'}]`)?.click();
+}
+$('list').addEventListener('pointerdown',e=>{
+  const row=e.target.closest('.row'); if(!row||!row.querySelector('[data-act=edit]')||e.target.closest('button'))return;
+  row.dataset.swipe=1; drag={row,x:e.clientX,dx:0};
+});
+addEventListener('pointermove',e=>{
+  if(!drag)return; drag.dx=e.clientX-drag.x; const d=Math.max(-130,Math.min(130,drag.dx));
+  drag.row.classList.add('drag'); drag.row.style.transform=`translateX(${d}px)`;
+  drag.row.classList.toggle('right',d>80); drag.row.classList.toggle('left',d<-80);
+});
+addEventListener('pointerup',()=>endDrag(true));
+addEventListener('pointercancel',()=>endDrag(false));
+new MutationObserver(()=>document.querySelectorAll('#list .row').forEach(r=>{if(r.querySelector('[data-act=edit]'))r.dataset.swipe=1})).observe($('list'),{childList:true});
+renderList();
+
+if(!calm&&'IntersectionObserver'in window){
+  const io=new IntersectionObserver(a=>a.forEach(x=>x.isIntersecting&&x.target.classList.add('seen')));
+  document.querySelectorAll('section').forEach(el=>{el.classList.add('js-reveal');io.observe(el)});
+}
+
+addEventListener('scroll',()=>{
+  const max=document.documentElement.scrollHeight-innerHeight;
+  document.querySelector('.bar').style.transform=`scaleX(${max>0?scrollY/max:0})`;
+},{passive:true});
+if(!calm&&'IntersectionObserver'in window){
+  const rowIO=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){x.target.classList.remove('wait');rowIO.unobserve(x.target)}}));
+  const watch=()=>document.querySelectorAll('#list .row').forEach(r=>{r.classList.add('wait');rowIO.observe(r)});
+  new MutationObserver(watch).observe($('list'),{childList:true}); watch();
+}
+</script>
+</body>
+</html>
